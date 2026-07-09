@@ -1,0 +1,49 @@
+#!/usr/bin/env python3
+import sys
+import os
+
+from pathlib import Path
+lib_path = str(Path(__file__).resolve().parent.parent / "lib")
+sys.path.insert(0, lib_path) 
+
+try:
+    from BasicDataLoader import GRAPH_FILE, parse_key_value_args
+except ImportError as e:
+    print(f"Import error: {e}")
+    sys.exit(1)
+
+
+def delete_edge(src: str, dst: str) -> None:
+    modified_flag = False
+    with open(GRAPH_FILE, "r") as f:
+        lines = f.readlines()
+    with open(GRAPH_FILE, "w") as f:
+        for line in lines:
+            if f"src=\'{src}\'" not in line and f"dst=\'{dst}\'" not in line:  
+                f.write(line.strip() + "\n")
+            else:
+                modified_flag = True
+    if not modified_flag:
+        print(f"Edge \'{src}\' -> \'{dst}\' not found in graph. Please check the edge id.")
+    else:
+        print(f"Edge \'{src}\' -> \'{dst}\' deleted from graph.")
+    
+
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 3:  
+        print("Usage: delete_edge src=<src> dst=<dst>")
+        sys.exit(1)
+    
+    args_dict = parse_key_value_args(sys.argv[1:])
+    
+    # Validate required arguments
+    required_args = ['src', 'dst']
+    for arg in required_args:
+        if arg not in args_dict:
+            print(f"Error: Missing required argument '{arg}'.")
+            sys.exit(1)
+    
+    
+    delete_edge(args_dict['src'], args_dict['dst'])

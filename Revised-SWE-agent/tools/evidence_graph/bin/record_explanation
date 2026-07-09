@@ -1,0 +1,96 @@
+#!/usr/bin/env python3
+import sys
+import os
+
+from pathlib import Path
+lib_path = str(Path(__file__).resolve().parent.parent / "lib")
+sys.path.insert(0, lib_path) 
+
+try:
+    from BasicDataLoader import RES_FILE, parse_key_value_args
+except ImportError as e:
+    print(f"Import error: {e}")
+    sys.exit(1)
+
+
+def record_explanation(explanation: str) -> None:
+    if not explanation or not explanation.strip():
+        print("Error: Empty explanation provided.")
+        sys.exit(1)
+    with open(RES_FILE, "w") as f:
+        f.write(explanation)
+    print(f"explanation recorded successfully.")
+
+def read_from_stdin() -> str:
+    return sys.stdin.read()
+
+# if __name__ == "__main__":
+#     # if len(sys.argv) != 2:
+#     #     print("Usage: record_explanation explanation=\'<explanation>\'")        
+#     #     sys.exit(1)
+    
+#     # args_dict = parse_key_value_args(sys.argv[1:])
+    
+#     # # Validate required arguments
+#     # required_args = ['explanation']
+#     # for arg in required_args:
+#     #     if arg not in args_dict:
+#     #         print(f"Error: Missing required argument \'{arg}\'.")
+#     #         sys.exit(1)
+
+    
+#     # record_explanation(args_dict['explanation'])
+
+#     content = None
+    
+#     # 1. 尝试从命令行参数获取 (兼容旧用法)
+#     if len(sys.argv) > 1:
+#         try:
+#             args_dict = parse_key_value_args(sys.argv[1:])
+#             content = args_dict.get('explanation')
+#         except Exception:
+#             pass # 解析失败则忽略，继续尝试从 Stdin 读取
+
+#     # 2. 如果命令行参数中没有，尝试从标准输入 (Stdin) 读取
+#     # isatty() 为 False 表示有数据通过管道或重定向传入
+#     if not content and not sys.stdin.isatty():
+#         content = sys.stdin.read()
+
+#     # 3. 最终验证
+#     if not content:
+#         print("Usage Mode 1 (Args):  record_explanation explanation='content'")
+#         print("Usage Mode 2 (Stdin): cat << 'EOF' | record_explanation")
+#         print("                      [Content with 'quotes' and newlines]")
+#         print("                      EOF")
+#         sys.exit(1)
+    
+#     record_explanation(content)
+
+    
+    
+if __name__ == "__main__":
+    # Case 1: no args → read from stdin
+    if len(sys.argv) == 1:
+        explanation = read_from_stdin()
+        if not explanation.strip():
+            print("Error: empty stdin.")
+            sys.exit(1)
+        record_explanation(explanation)
+        sys.exit(0)
+
+    # # Case 2: --file <path>
+    # if len(sys.argv) == 3 and sys.argv[1] == "--file":
+    #     explanation = read_from_file(sys.argv[2])
+    #     record_explanation(explanation)
+    #     sys.exit(0)
+
+    # Case 3: legacy key=value
+    args_dict = parse_key_value_args(sys.argv[1:])
+    if "explanation" not in args_dict:
+        print("Usage:")
+        print("  record_explanation              # read from stdin")
+        # print("  record_explanation --file FILE")
+        print("  record_explanation explanation='TEXT'")
+        sys.exit(1)
+
+    record_explanation(args_dict["explanation"])

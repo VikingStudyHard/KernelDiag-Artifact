@@ -1,0 +1,141 @@
+# =========================
+# Operating system files
+# =========================
+.DS_Store
+._*
+Thumbs.db
+Desktop.ini
+
+# =========================
+# Editors and IDEs
+# =========================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.project
+.settings/
+.pydevproject
+
+# =========================
+# Python
+# =========================
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Python virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# Python packaging
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+
+# =========================
+# Logs and temporary files
+# =========================
+*.log
+*.tmp
+*.temp
+*.bak
+*.cache
+.cache/
+tmp/
+temp/
+
+# =========================
+# Runtime and experiment outputs
+# =========================
+output/
+outputs/
+result/
+results/
+artifacts/
+runs/
+checkpoints/
+workspace/
+
+# Common generated files
+*.out
+*.err
+*.pid
+*.lock
+
+# =========================
+# Large generated data
+# =========================
+data/generated/
+data/cache/
+datasets/cache/
+downloads/
+
+# =========================
+# Model/API caches
+# =========================
+.huggingface/
+transformers_cache/
+torch_cache/
+
+# =========================
+# Secrets and local config
+# =========================
+.env
+.env.*
+!.env.example
+
+*.key
+*.pem
+credentials.json
+secrets.json
+auth.json
+
+# =========================
+# Docker and local runtime
+# =========================
+docker-data/
+volumes/
+
+# =========================
+# Compiled files
+# =========================
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+*.exe
+
+# =========================
+# Archives
+# =========================
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+
+# =========================
+# LaTeX-generated files
+# =========================
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.out
+*.synctex.gz
+*.toc

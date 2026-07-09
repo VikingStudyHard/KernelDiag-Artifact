@@ -1,0 +1,28 @@
+#!/usr/bin/env python3
+import sys
+import os
+
+from pathlib import Path
+lib_path = str(Path(__file__).resolve().parent.parent / "lib")
+sys.path.insert(0, lib_path) 
+
+try:
+    from BasicDataLoader import GRAPH_FILE
+except ImportError as e:
+    print(f"Import error: {e}")
+    sys.exit(1)
+
+
+def init_graph() -> None:
+    if GRAPH_FILE.exists():
+        GRAPH_FILE.unlink()
+    GRAPH_FILE.touch()
+    print("Evidence graph initialized successfully.")
+
+
+if __name__ == "__main__":
+    init_graph()
+
+
+    
+    

@@ -1,0 +1,56 @@
+#!/usr/bin/env python3
+import sys
+import os
+
+from pathlib import Path
+lib_path = str(Path(__file__).resolve().parent.parent / "lib")
+sys.path.insert(0, lib_path) 
+
+try:
+    from BasicDataLoader import GRAPH_FILE, parse_key_value_args
+except ImportError as e:
+    print(f"Import error: {e}")
+    sys.exit(1)
+
+
+def delete_node_with_edges(id: str) -> None:
+    modified_flag = False
+    with open(GRAPH_FILE, "r") as f:
+        lines = f.readlines()
+    with open(GRAPH_FILE, "w") as f:
+        for line in lines:
+            if f"id=\'{id}\'" not in line and f"src=\'{id}\'" not in line and f"dst=\'{id}\'" not in line:  
+                f.write(line.strip() + "\n")
+            else:
+                modified_flag = True
+    if not modified_flag:
+        print(f"Node \'{id}\' not found in graph. Please check the node id.")
+    else:
+        print(f"Node \'{id}\' deleted from graph.")
+    
+
+
+
+
+if __name__ == "__main__":
+    if len(sys.argv) != 2:
+        print("Usage: delete_node_with_edges id=\'<id>\'")
+        sys.exit(1)
+    
+    args_dict = parse_key_value_args(sys.argv[1:])
+    
+    # Validate required arguments
+    required_args = ['id']
+    for arg in required_args:
+        if arg not in args_dict:
+            print(f"Error: Missing required argument \'{arg}\'.")
+            sys.exit(1)
+    
+    # Convert loc_line to int
+    try:
+        id = args_dict['id']
+    except ValueError:
+        print(f"Error: id must be a string, got '{args_dict['id']}'.")  
+        sys.exit(1)
+    
+    delete_node_with_edges(args_dict['id'])

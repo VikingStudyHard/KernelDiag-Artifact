@@ -1,0 +1,148 @@
+tools:
+  init_graph:
+    signature: "init_graph"
+    docstring: Initialize the evidence graph, and clear the existing graph if any.
+    arguments: []
+  add_edge:
+    signature: "add_edge src='<src>' dst='<dst>' type='<type>' evidence='<evidence>' confidence=<confidence> author='<author>'"
+    docstring: Add an edge to the evidence graph (use single quotes for string arguments)
+    arguments:
+      - name: src
+        type: string
+        description: The source node ID
+        required: true
+      - name: dst
+        type: string
+        description: The destination node ID
+        required: true
+      - name: type
+        type: string
+        description: The type of the edge
+        required: true
+      - name: evidence
+        type: string
+        description: The evidence for the edge
+        required: true
+      - name: confidence
+        type: float
+        description: The confidence of the edge (0.0 to 1.0)
+        required: true
+      - name: author
+        type: str
+        description: The author of the edge
+        required: true
+  add_node:
+    signature: "add_node id='<id>' type='<type>' loc_file='<loc_file>' loc_method='<loc_method>' loc_line=<loc_line> evidence='<evidence>' author='<author>'"
+    docstring: Add a node to the graph (use single quotes for string arguments)
+    arguments:
+      - name: id
+        type: string
+        description: The ID of the node
+        required: true
+      - name: type
+        type: string
+        description: The type of the node
+        required: true  
+      - name: loc_file
+        type: string
+        description: The file location where the node is declared/defined
+        required: true
+      - name: loc_method
+        type: string
+        description: The method where the node is declared/defined in loc_file
+        required: true
+      - name: loc_line
+        type: int
+        description: The line number of the node in loc_file where it is declared/defined
+        required: true
+      - name: evidence
+        type: string
+        description: The evidence for the node
+        required: true
+      - name: author
+        type: str
+        description: The author of the node
+        required: true
+  delete_node_with_edges:
+    signature: "delete_node_with_edges id='<id>'"
+    docstring: Delete a node and all edges connected to it (use single quotes for string arguments)
+    arguments:
+      - name: id
+        type: string
+        description: The ID of the node to delete
+        required: true
+  record_explanation:
+    signature: "record_explanation [explanation='<explanation>']"
+    docstring: >
+      Record the explanation of the current task.
+      
+      This command is designed to accept long, multi-line, code-rich explanations
+      in a robust and shell-safe way.
+
+      Preferred usage:
+        - Provide the explanation via STDIN (recommended for LLM-generated content), for example:
+        ```
+        record_explanation <<'EOF'
+        <your multi-line explanation here>
+        EOF
+        ```
+      Legacy usage with key=value arguments is supported for short strings only,
+      but NOT recommended due to shell quoting limitations.
+    arguments:
+      - name: explanation
+        type: string
+        description: >
+          The explanation text to be recorded.
+          If omitted, the explanation will be read from STDIN.
+          This field may contain multiple lines, code snippets, and arbitrary text.
+        required: false
+  show_graph:
+    signature: "show_graph"
+    docstring: Show the current evidence graph
+    arguments: []
+  modify_node:
+    signature: "modify_node id='<id>' type='<type>' loc_file='<loc_file>' loc_method='<loc_method>' loc_line=<loc_line> evidence='<evidence>' author='<author>'"
+    docstring: Modify a node in the graph (use single quotes for string arguments)
+    arguments:
+      - name: id
+        type: string
+        description: The ID of the node to modify
+        required: true
+      - name: type
+        type: string
+        description: The type of the node
+        required: true  
+      - name: loc_file
+        type: string
+        description: The file location where the node is declared/defined
+        required: true
+      - name: loc_method
+        type: string
+        description: The method where the node is declared/defined in loc_file
+        required: true
+      - name: loc_line
+        type: int
+        description: The line number of the node in loc_file where it is declared/defined
+        required: true
+      - name: evidence
+        type: string
+        description: The evidence for the node
+        required: true
+      - name: author
+        type: str
+        description: The author of the node
+        required: true
+  delete_edge:
+    signature: "delete_edge src='<src>' dst='<dst>'"
+    docstring: Delete an edge from the graph (use single quotes for string arguments)
+    arguments:
+      - name: src
+        type: string
+        description: The source node ID
+        required: true
+      - name: dst
+        type: string
+        description: The destination node ID
+        required: true
+    
+

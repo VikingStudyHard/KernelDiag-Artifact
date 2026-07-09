@@ -1,0 +1,29 @@
+tools:
+  method_content:
+    signature: "method_content <method_name> [<relative_file_path>] [<extra_context_lines>]"
+    docstring: >
+        Get the method content and the location of the method (relative file path, start line number, end line number) by the given method name.
+        This tool searches for a method/function definition in KERNEL_DIR. 
+        If a file path is provided, it searches only in that file. 
+        If no file path is provided, it searches in all KERNEL_DIR.
+    arguments:
+      - name: method_name
+        type: string
+        description: "Name of the method whose content is to be retrieved."
+        required: true
+      - name: relative_file_path
+        type: string
+        description: >
+          Optional relative path to a specific file to search in. 
+          If not provided or empty, searches all .c/.h files in KERNEL_DIR recursively.
+          Path should be relative to KERNEL_DIR.
+        required: false
+        default: ""
+      - name: extra_context_lines
+        type: integer
+        description: >
+          Optional number of extra lines to include before and after the method definition.
+          Default is 0, indicating only the method definition itself is returned.
+        required: false
+        default: 0
+
