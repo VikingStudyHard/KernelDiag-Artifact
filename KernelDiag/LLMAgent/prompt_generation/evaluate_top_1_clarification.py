@@ -2,10 +2,8 @@ import sys
 sys.path.extend([".", ".."])
 import shutil
 from CONSTANTS import *
-from preprocess.BasicDataLoader import BasicDataLoader
-from RootCauseEvidenceGraph.utils import parsing_test_case, process_syscall_line
-from Utils.Instance import load_bug_from_json
-from Utils.Instance import get_modified_functions_from_diff
+from process.BasicDataLoader import BasicDataLoader
+
 
 def get_prompt(input_text):
     problem_text = f"""
@@ -41,7 +39,7 @@ def get_prompt(input_text):
     - A short explanation (3-6 sentences) explaining your reasoning.
     ## Format:
     ```
-    [clarification_score] 5 
+    [clarification_score] X 
     [explanation] xxxxxxxxx
     ```
 
@@ -83,15 +81,20 @@ def estimate_tokens_word_based(text):
     }
 
 
-if __name__ == "__main__":
-
-    case_name = f"evaluate_top_1_clarification"
-
+def evaluate_by_clarification(output_diagnosis_json_name, llm_name):
     data_loader = BasicDataLoader()
+    # llm_name = "qwen3"
+    # llm_name = ""
+    if llm_name:
+        case_name = f"evaluate_top_1_clarification_{llm_name}"
+    else:
+        case_name = f"evaluate_top_1_clarification"
+    case_name += f"_for_{output_diagnosis_json_name}"
+    
     output_dir =  data_loader.no_agent_problem_dir / case_name 
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    with open(INFO_DIR / "Diagnosis.json", "r", encoding="utf-8") as f:
+    with open(INFO_DIR / f"Diagnosis_for_{output_diagnosis_json_name}.json", "r", encoding="utf-8") as f:
         raw_commit_data = json.load(f)
     idx_count = 0
 
@@ -105,3 +108,4 @@ if __name__ == "__main__":
             idx_count += 1
 
     print(f"Total {idx_count} problems generated for case: {case_name} at {output_dir}")
+    return case_name

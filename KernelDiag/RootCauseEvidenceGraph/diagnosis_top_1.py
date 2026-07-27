@@ -2,12 +2,13 @@ import sys
 sys.path.extend([".", ".."])
 import shutil
 import concurrent.futures
+import time
 from CONSTANTS import *
-from preprocess.BasicDataLoader import BasicDataLoader
+from process.BasicDataLoader import BasicDataLoader
 from RootCauseEvidenceGraph.step_agent import *
 from RootCauseEvidenceGraph.parsing_agent_output import parsing_by_BUGGY_METHOD
-from evaluation.get_metrics import print_metrics, record_rankings
 from tqdm import tqdm
+from RootCauseEvidenceGraph.pipeline_common import StageIncompleteError
 
 COMMIT_ID_FILE = INFO_DIR / "all_commit_id.json"
 with open(COMMIT_ID_FILE, 'r') as f:
@@ -42,19 +43,19 @@ def clear_files(folder_path):
         print(f"文件夹不存在或不是目录: {path}")
 
     
-def prepare_problem_for_top_1(data_loader, bug_id, syscall_case_name, log_case_name, report_case_name, file_localization_case_name, method_localization_case_name, case_name):
+def prepare_problem_for_top_1(data_loader, bug_id, syscall_case_name, log_case_name, report_case_name, file_diagnosis_case_name, method_diagnosis_case_name, case_name, llm_name):
     problem_dir = data_loader.get_problem_for_multi_agent(bug_id)
     problem_combination_dir = problem_dir / "problem_combination"
-    problem_combination_file = problem_combination_dir / f"{syscall_case_name}_{log_case_name}_{report_case_name}.txt"
+    problem_combination_file = problem_combination_dir / f"{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}.txt"
     with open(problem_combination_file, "r") as f:
         combination_problem = f.read()
     
-    file_graph_dir = data_loader.get_graph_for_multi_agent(bug_id) / file_localization_case_name / f"{syscall_case_name}_{log_case_name}_{report_case_name}"
+    file_graph_dir = data_loader.get_graph_for_multi_agent(bug_id) / file_diagnosis_case_name / f"{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}"
     file_explanation_file = file_graph_dir / "download_dir" / "explanation.txt"
     with open(file_explanation_file, "r") as f:
         file_explanation_res = f.read()
 
-    method_graph_dir = data_loader.get_graph_for_multi_agent(bug_id) / method_localization_case_name / file_localization_case_name / f"{syscall_case_name}_{log_case_name}_{report_case_name}"
+    method_graph_dir = data_loader.get_graph_for_multi_agent(bug_id) / method_diagnosis_case_name / file_diagnosis_case_name / f"{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}"
     method_explanation_file = method_graph_dir / "download_dir" / "explanation.txt"
     with open(method_explanation_file, "r") as f:
         method_explanation_res = f.read()
@@ -74,40 +75,44 @@ def prepare_problem_for_top_1(data_loader, bug_id, syscall_case_name, log_case_n
     res += f"====================== TOP_1_METHOD ======================\n\n{top_1_res}\n\n\n\n"
 
 
-    save_dir = problem_dir / "problem_diagnosis"
+    save_dir = problem_dir / "problem_diagnosis" 
     if not save_dir.exists():
         save_dir.mkdir(parents=True, exist_ok=True)
-    save_to_file = save_dir / f"{case_name}.txt"
+    save_to_file = save_dir / f"{case_name}{llm_name}_{method_diagnosis_case_name}_{file_diagnosis_case_name}_{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}.txt"
     with open(save_to_file, "w") as f:
         f.write(res)
     print(f"Combination Problem for Method Level saved to {save_to_file}")
 
 
-def create_problem_for_top_1(bug_id_range, case_name, max_workers):
+def create_problem_for_top_1(bug_id_range, syscall_case_name, log_case_name, report_case_name, file_diagnosis_case_name, method_diagnosis_case_name, case_name, llm_name, max_workers):
     data_loader = BasicDataLoader()
-    syscall_case_name = "testcase"
-    log_case_name = "log"
-    report_case_name = "report"
-    file_localization_case_name, method_localization_case_name = "localization-FILE", "localization-METHOD"
-    # for bug_id in bug_id_range:
-    #     prepare_problem_for_top_1(data_loader, bug_id, syscall_case_name, log_case_name, report_case_name, file_diagnosis_case_name, method_diagnosis_case_name, case_name)
     with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as executor:
         futures = []
         for bug_id in bug_id_range:
 
-            future = executor.submit(prepare_problem_for_top_1, data_loader, bug_id, syscall_case_name, log_case_name, report_case_name, file_localization_case_name, method_localization_case_name, case_name)
+            future = executor.submit(prepare_problem_for_top_1, data_loader, bug_id, syscall_case_name, log_case_name, report_case_name, file_diagnosis_case_name, method_diagnosis_case_name, case_name, llm_name)
             futures.append(future)
         
         # 等待所有任务完成
         print(f"Submitted {len(futures)} tasks to thread pool. Waiting for completion...")
         concurrent.futures.wait(futures)
-        print("All combination processing tasks completed.")
+        failures = []
+        for future in futures:
+            try:
+                future.result()
+            except Exception as exc:
+                failures.append(exc)
+        if failures:
+            raise RuntimeError(
+                f"{len(failures)} Top-1 problem preparation task(s) failed"
+            ) from failures[0]
+        print(f"All combination processing tasks completed: {len(bug_id_range)}")
 
 
-def run_diagnosis_agent_for_top_1(data_loader, bug_id, base_commit, case_name, per_instance_call_limit=30):
+def run_diagnosis_agent_for_top_1(data_loader, bug_id, base_commit, syscall_case_name, log_case_name, report_case_name, file_diagnosis_case_name, method_diagnosis_case_name, case_name, llm_name, per_instance_call_limit=30):
     config_file = SWE_CONFIG_YAML / f"{case_name}.yaml"
     problem_dir = data_loader.get_problem_for_multi_agent(bug_id)
-    thought_action_log_dir = data_loader.get_thought_action_log_for_multi_agent(bug_id) / case_name
+    thought_action_log_dir = data_loader.get_thought_action_log_for_multi_agent(bug_id) / f"{case_name}{llm_name}_{method_diagnosis_case_name}_{file_diagnosis_case_name}_{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}"
     if not thought_action_log_dir.exists():
         thought_action_log_dir.mkdir(parents=True, exist_ok=True)
 
@@ -116,22 +121,47 @@ def run_diagnosis_agent_for_top_1(data_loader, bug_id, base_commit, case_name, p
         str(problem_dir / ".config"),
     ]
 
-    problem_file = problem_dir / f"problem_diagnosis" / f"{case_name}.txt"
-    graph_dir = data_loader.get_graph_for_multi_agent(bug_id) / case_name
+    problem_file = problem_dir / f"problem_diagnosis" / f"{case_name}{llm_name}_{method_diagnosis_case_name}_{file_diagnosis_case_name}_{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}.txt"
+    graph_dir = data_loader.get_graph_for_multi_agent(bug_id) / f"{case_name}{llm_name}_{method_diagnosis_case_name}_{file_diagnosis_case_name}_{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}"
     if not graph_dir.exists():
         graph_dir.mkdir(parents=True, exist_ok=True)
-    output_log_file = thought_action_log_dir / f"output_{case_name}.log"
-    execution_time_file = thought_action_log_dir / f"execution_time_{case_name}.log"
+    output_log_file = thought_action_log_dir / f"output_{case_name}{llm_name}.log"
+    execution_time_file = thought_action_log_dir / f"execution_time_{case_name}{llm_name}.log"
 
-    run_agent(base_commit, config_file, problem_file, extra_files, graph_dir, output_log_file, execution_time_file, per_instance_call_limit)
+    run_agent(base_commit, config_file, problem_file, extra_files, graph_dir, output_log_file, execution_time_file, per_instance_call_limit, llm_name)
 
-def main_run_diagnosis_for_top_1(bug_id_range, case_name, max_workers, per_instance_call_limit, force_reran_all=False):
+def main_run_diagnosis_for_top_1(bug_id_range, syscall_case_name, log_case_name, report_case_name, file_diagnosis_case_name, method_diagnosis_case_name, case_name, llm_name, max_workers, per_instance_call_limit, force_reran_all=False, max_attempts=5, retry_delay_seconds=5.0, _attempt=1):
     data_loader = BasicDataLoader()
     
     def should_rerun_diagnosis(bug_id):
         """检查是否需要重新运行诊断"""
         # 构建路径
-        download_dir = data_loader.get_graph_for_multi_agent(bug_id) / f"{case_name}" / "download_dir"
+        download_dir = data_loader.get_graph_for_multi_agent(bug_id) / f"{case_name}{llm_name}_{method_diagnosis_case_name}_{file_diagnosis_case_name}_{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}" / "download_dir"
+        thought_action_log_file = data_loader.get_thought_action_log_for_multi_agent(bug_id) / f"{case_name}{llm_name}_{method_diagnosis_case_name}_{file_diagnosis_case_name}_{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}" / f"output_{case_name}{llm_name}.log"
+        
+        # 缓存文件内容
+        explanation_content = None
+        log_content = None
+        
+        def read_explanation_content():
+            nonlocal explanation_content
+            if explanation_content is None and (download_dir / "explanation.txt").exists():
+                try:
+                    explanation_content = (download_dir / "explanation.txt").read_text(encoding='utf-8')
+                except Exception as e:
+                    print(f"读取explanation.txt失败: {e}")
+                    explanation_content = ""
+            return explanation_content
+        
+        def read_log_content():
+            nonlocal log_content
+            if log_content is None and thought_action_log_file.exists():
+                try:
+                    log_content = thought_action_log_file.read_text(encoding='utf-8')
+                except Exception as e:
+                    print(f"读取日志文件失败: {e}")
+                    log_content = ""
+            return log_content
         
         # 定义检查条件（按优先级）
         conditions = [
@@ -142,6 +172,15 @@ def main_run_diagnosis_for_top_1(bug_id_range, case_name, max_workers, per_insta
             # 条件2: 缺少explanation.txt
             (not (download_dir / "explanation.txt").exists(),
              "不存在explanation.txt"),
+
+            ((download_dir / "explanation.txt").exists() and not read_explanation_content().strip(),
+             "explanation.txt为空"),
+
+            (not thought_action_log_file.exists(),
+             f"不存在thought_action_log_file: {thought_action_log_file}"),
+
+            (thought_action_log_file.exists() and not read_log_content().strip(),
+             "thought_action_log_file为空"),
             
         ]
         
@@ -177,7 +216,7 @@ def main_run_diagnosis_for_top_1(bug_id_range, case_name, max_workers, per_insta
     else:
         for bug_id in bug_id_range:
             
-            download_dir = data_loader.get_graph_for_multi_agent(bug_id) / f"{case_name}" / "download_dir"
+            download_dir = data_loader.get_graph_for_multi_agent(bug_id) / f"{case_name}{llm_name}_{method_diagnosis_case_name}_{file_diagnosis_case_name}_{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}" / "download_dir"
             if download_dir and download_dir.exists():
                 clear_files(download_dir)
             task_info = (bug_id, commit_data[bug_id]["commit_id"])
@@ -188,7 +227,7 @@ def main_run_diagnosis_for_top_1(bug_id_range, case_name, max_workers, per_insta
     
     if total_tasks == 0:
         print("\n所有bug的diagnosis都已完整，无需处理")
-        return True
+        return
     
     print(f"\n开始处理 {total_tasks} 个diagnosis任务...")
 
@@ -204,7 +243,9 @@ def main_run_diagnosis_for_top_1(bug_id_range, case_name, max_workers, per_insta
                 data_loader,
                 bug_id,
                 base_commit,
+                syscall_case_name, log_case_name, report_case_name, file_diagnosis_case_name, method_diagnosis_case_name, 
                 case_name,
+                llm_name, 
                 per_instance_call_limit
             )
             future_to_task[future] = bug_id
@@ -241,5 +282,47 @@ def main_run_diagnosis_for_top_1(bug_id_range, case_name, max_workers, per_insta
             print(f"  ... 还有 {len(failures) - 10} 个失败")
     
     print(f"{'='*60}")
-    return False
 
+    remaining = [
+        (bug_id, should_rerun_diagnosis(bug_id)[1])
+        for bug_id in bug_id_range
+        if should_rerun_diagnosis(bug_id)[0]
+    ]
+    if not remaining:
+        print(f"{case_name}阶段的全部case均已通过产物校验")
+        return
+
+    pending_labels = [f"{bug_id}: {reason}" for bug_id, reason in remaining]
+    if _attempt >= max_attempts:
+        raise StageIncompleteError(case_name, _attempt, pending_labels)
+
+    print(
+        f"{case_name}阶段仍有 {len(remaining)} 个case不完整；"
+        f"{retry_delay_seconds:g} 秒后进行第 {_attempt + 1}/{max_attempts} 次尝试"
+    )
+    if retry_delay_seconds > 0:
+        time.sleep(retry_delay_seconds)
+    return main_run_diagnosis_for_top_1(
+        bug_id_range,
+        syscall_case_name,
+        log_case_name,
+        report_case_name,
+        file_diagnosis_case_name,
+        method_diagnosis_case_name,
+        case_name,
+        llm_name,
+        max_workers,
+        per_instance_call_limit,
+        force_reran_all=False,
+        max_attempts=max_attempts,
+        retry_delay_seconds=retry_delay_seconds,
+        _attempt=_attempt + 1,
+    )
+
+
+
+
+
+            
+
+            

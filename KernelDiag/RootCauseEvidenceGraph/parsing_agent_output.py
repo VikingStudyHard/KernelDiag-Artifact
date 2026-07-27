@@ -3,7 +3,7 @@ sys.path.extend([".", ".."])
 import shutil
 import concurrent.futures
 from CONSTANTS import *
-from preprocess.BasicDataLoader import BasicDataLoader
+from process.BasicDataLoader import BasicDataLoader
 from Utils.save_to_json import CompactJSONEncoder
 
 
@@ -31,7 +31,6 @@ def parsing_by_BUGGY_FILE(explanation_file):
         return {}
     
     buggy_files = {}
-    
     for line in lines[buggy_start + 1:]:
         # 遇到其他部分标记时停止解析
         if line.strip().startswith('['):
@@ -109,7 +108,7 @@ def parsing_by_BUGGY_METHOD(explanation_file):
     return res_buggy_method
 
 
-def main_parsing_for_file_level(diagnosis_case_name, syscall_case_name, log_case_name, report_case_name, bug_id_range):
+def main_parsing_for_file_level(diagnosis_case_name, syscall_case_name, log_case_name, report_case_name, bug_id_range, llm_name=""):
     invalid_files = []
     data_loader = BasicDataLoader()
     parsed_result_dir = data_loader.get_parsed_result_dir_for_RCA_level("FILE")
@@ -118,7 +117,7 @@ def main_parsing_for_file_level(diagnosis_case_name, syscall_case_name, log_case
     s = 0
 
     for bug_id in bug_id_range:
-        download_dir = data_loader.get_graph_for_multi_agent(bug_id) / diagnosis_case_name / f"{syscall_case_name}_{log_case_name}_{report_case_name}" / "download_dir"
+        download_dir = data_loader.get_graph_for_multi_agent(bug_id) / diagnosis_case_name / f"{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}" / "download_dir"
         explanation_file = download_dir / "explanation.txt"
         
         buggy_files = parsing_by_BUGGY_FILE(explanation_file)
@@ -129,9 +128,15 @@ def main_parsing_for_file_level(diagnosis_case_name, syscall_case_name, log_case
             invalid_files.append(explanation_file)
             print(f"[ERROR] No buggy files found in {explanation_file}")
     
+    # delete invalid files
+    # if len(invalid_files) > 0:
+    #     print(f"Deleting {len(invalid_files)} invalid files...")
+    #     for invalid_file in invalid_files:
+    #         print(f"Deleting invalid file: {invalid_file}")
+            # invalid_file.unlink()
 
     # output to json
-    res_file =  parsed_result_dir / (f"{diagnosis_case_name}_{syscall_case_name}_{log_case_name}_{report_case_name}.json")
+    res_file =  parsed_result_dir / (f"{diagnosis_case_name}_{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}.json")
     # with open(res_file, 'w', encoding='utf-8') as f:
     #     json.dump(res, f, indent=4, ensure_ascii=False)
     with open(res_file, 'w') as f:
@@ -140,7 +145,7 @@ def main_parsing_for_file_level(diagnosis_case_name, syscall_case_name, log_case
     print(f"Total {len(res)} logs processed.")
     print(f"Total {s} logs with buggy files found.")
 
-def main_parsing_for_method_level(method_localization_case_name, file_localization_case_name, syscall_case_name, log_case_name, report_case_name, bug_id_range):
+def main_parsing_for_method_level(method_diagnosis_case_name, file_diagnosis_case_name, syscall_case_name, log_case_name, report_case_name, bug_id_range, llm_name=""):
 
     data_loader = BasicDataLoader()
     parsed_result_dir = data_loader.get_parsed_result_dir_for_RCA_level("METHOD")
@@ -149,7 +154,7 @@ def main_parsing_for_method_level(method_localization_case_name, file_localizati
     s = 0
 
     for bug_id in bug_id_range:
-        download_dir = data_loader.get_graph_for_multi_agent(bug_id) / method_localization_case_name / file_localization_case_name / f"{syscall_case_name}_{log_case_name}_{report_case_name}" / "download_dir"
+        download_dir = data_loader.get_graph_for_multi_agent(bug_id) / method_diagnosis_case_name / file_diagnosis_case_name / f"{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}" / "download_dir"
         explanation_file = download_dir / "explanation.txt"
         if not explanation_file.exists():
             print(f"[ERROR] Explanation file not found: {explanation_file}")
@@ -159,17 +164,17 @@ def main_parsing_for_method_level(method_localization_case_name, file_localizati
             res[bug_id] = buggy_methods
             s += 1
             if len(buggy_methods) != 10:
+                temp = len(buggy_methods)
                 for idx in {'1', '2', '3', '4', '5', '6', '7', '8', '9', '10'}:
                     if idx not in buggy_methods:
                         buggy_methods[idx] = ["", ""]
-                print(f"[WARNING] Found {len(buggy_methods)} buggy methods in {explanation_file}")
+                print(f"[WARNING] Found {temp} buggy methods in {explanation_file}")
         else:
             print(f"[ERROR] No buggy method found in {explanation_file}")
     
 
     # output to json
-    res_file =  parsed_result_dir / (f"{method_localization_case_name}_{file_localization_case_name}_{syscall_case_name}_{log_case_name}_{report_case_name}.json")
-
+    res_file =  parsed_result_dir / (f"{method_diagnosis_case_name}_{file_diagnosis_case_name}_{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}.json")
     with open(res_file, 'w') as f:
         f.write(CompactJSONEncoder().encode(res))
     print(f"Successfully extracted buggy methods to JSON {res_file}.")

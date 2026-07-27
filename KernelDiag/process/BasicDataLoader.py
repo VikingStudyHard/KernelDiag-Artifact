@@ -13,11 +13,7 @@ def default(obj):
 
 class BasicDataLoader():
     def __init__(self, ):
-        self.log_process_dir = REPRODUCER_ROOT / "logs_processing"
-        self.structured_dir = self.log_process_dir / "structured_logs"
-        self.structured_dir.mkdir(parents=True, exist_ok=True)
-
-        self.complete_structured_log_dir = self.log_process_dir / "complete_structured_log"
+        self.complete_structured_log_dir = REPRODUCER_ROOT / "complete_structured_log"
         self.complete_structured_log_dir.mkdir(parents=True, exist_ok=True)
 
 
@@ -33,10 +29,10 @@ class BasicDataLoader():
 
 
 
+
     # ------------------------------------------------
     # all_methods
     # ------------------------------------------------
-
     def get_method_info_dir(self, bug_id):
         """获取指定bug_id的method_info目录"""
         res = METHOD_INFO_DIR / bug_id
@@ -60,31 +56,9 @@ class BasicDataLoader():
             raise FileNotFoundError(f"all_methods.json not found for bug_id {bug_id} at {file_path}")
         with open(file_path, 'r') as f:
             return json.load(f)
-
-
-    def get_content_by_line_num(self, bug_id, method_name, extra_context_lines=0): 
-        """根据函数名加载kernel_dir中的内容"""
-        kernel_dir = self.get_kernel_dir_with_commit_id(bug_id)
-        all_methods = self.load_all_methods(bug_id)
-        info = None
-        for file_path, methods in all_methods.items():
-            if method_name in methods:
-                info = methods[method_name]
-                relative_file_path = file_path
-                abs_file_path = kernel_dir / relative_file_path
-                break
-        
-        if info is None:
-            # print(f"method_name {method_name} does not exist. Please check the method name.")
-            return None
-        else:
-            with open(abs_file_path, 'r') as f:
-                lines = f.readlines()
-                start_line, end_line = info[0], info[1]
-                # print(f"start_line: {start_line}, end_line: {end_line}")
-                return relative_file_path, start_line, end_line, lines[max(0, start_line - 1 - extra_context_lines) : min(len(lines), end_line + extra_context_lines)]
-
     
+
+
     # ------------------------------------------------
     # kernel_dir
     # ------------------------------------------------
@@ -154,4 +128,5 @@ class BasicDataLoader():
             res.mkdir(parents=True, exist_ok=True)
         return res
     
+
 

@@ -2,10 +2,8 @@ import sys
 sys.path.extend([".", ".."])
 import shutil
 from CONSTANTS import *
-from preprocess.BasicDataLoader import BasicDataLoader
-from RootCauseEvidenceGraph.utils import parsing_test_case, process_syscall_line
-from Utils.Instance import load_bug_from_json
-from Utils.Instance import get_modified_functions_from_diff
+from process.BasicDataLoader import BasicDataLoader
+
 
 def get_prompt(patch,commit_a, commit_b, related_function_content):
     problem_text = f"""
@@ -123,25 +121,19 @@ def estimate_tokens_word_based(text):
 
 
 
-if __name__ == "__main__":
-    # bug_id_range_file = "kgym_repro_all_279.txt"
-    # # bug_id_range_file = "kgym_repro_test_6.txt"
-    # # bug_id_range_file = "kgym_repro_test_5.txt"
-
-    # with open(BUG_ID_RANGE_DIR / bug_id_range_file, "r") as f:
-    #     lines = f.readlines()
-    #     bug_id_range = [line.strip() for line in lines if line.strip() and not line.startswith("#")]
-
-    case_name = f"evaluate_top_1_consistency"
-
-
+def evaluate_by_consistency(output_diagnosis_json_name, llm_name):
+    if llm_name:
+        case_name = f"evaluate_top_1_consistency_{llm_name}"
+    else:
+        case_name = f"evaluate_top_1_consistency"
+    case_name += f"_for_{output_diagnosis_json_name}"
 
     data_loader = BasicDataLoader()
     output_dir =  data_loader.no_agent_problem_dir / case_name 
     output_dir.mkdir(parents=True, exist_ok=True)
 
 
-    with open(INFO_DIR / "Diagnosis.json", "r", encoding="utf-8") as f:
+    with open(INFO_DIR / f"Diagnosis_for_{output_diagnosis_json_name}.json", "r", encoding="utf-8") as f:
         diagnosis_res = json.load(f)
 
 
@@ -163,3 +155,5 @@ if __name__ == "__main__":
 
     print(f"Total {idx_count} problems generated for case: {case_name} at {output_dir}")
     print(f"Total {skip_count} problems skipped for case: {case_name} at {output_dir}")
+    return case_name
+    

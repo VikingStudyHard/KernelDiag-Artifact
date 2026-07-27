@@ -2,12 +2,10 @@ import sys
 sys.path.extend([".", ".."])
 import shutil
 from CONSTANTS import *
-from preprocess.BasicDataLoader import BasicDataLoader
-# from RootCauseEvidenceGraph.utils import parsing_test_case, process_syscall_line
-# from Utils.Instance import load_bug_from_json
+from process.BasicDataLoader import BasicDataLoader
 from Utils.save_to_json import CompactJSONEncoder
 from evaluation.get_metrics import print_metrics, record_rankings
-from RootCauseEvidenceGraph.parsing_agent_output import main_parsing_for_file_level, main_parsing_for_method_level
+
 
 def extract_from_buggy_start(lines):
     buggy_start = -1
@@ -128,9 +126,8 @@ def main_parsing_for_method_level_for_no_agent(bug_id_range, case_name, RCA_LEVE
 
 
 
-if __name__ == "__main__":
-    # case_name = "diag-FILE_no_agent"
-    case_name = "diag-METHOD_no_agent"
+def run_localization_evaluation(case_name):
+    # case_name = "diag-METHOD_no_agent"
     
     if "FILE" in case_name:
         RCA_LEVEL = "FILE" 
@@ -149,7 +146,6 @@ if __name__ == "__main__":
         exit(1)
 
     print_metrics(case_name, RCA_LEVEL, bug_id_range)
-    # record_rankings(case_name, RCA_LEVEL, bug_id_range)
+    record_rankings(case_name, RCA_LEVEL, bug_id_range)
 
     
-

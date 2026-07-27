@@ -26,7 +26,6 @@ class LLMHelper:
             stream=True,
             stream_options={"include_usage": True}
         )
-
         return completion
 
     def query_without_reason(self, prompt, number_of_result=1, temperature=0):

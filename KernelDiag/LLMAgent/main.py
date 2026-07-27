@@ -1,14 +1,15 @@
+from openai.types.chat.chat_completion import Choice
+
+
 import sys
 sys.path.extend([".", ".."])
 import os
 import json
 from concurrent.futures import ThreadPoolExecutor, as_completed
-
-
 from LLMAgent.llm_helper import LLMHelper
 from LLMAgent.config_set import settings
 from CONSTANTS import *
-from preprocess.BasicDataLoader import BasicDataLoader
+from process.BasicDataLoader import BasicDataLoader
 # 全局 LLMHelper 实例（线程安全）
 _llm_helper_instance = None
 
@@ -20,7 +21,7 @@ def init_llm_helper(gpt_model):
             llm_setting = getattr(settings, gpt_model)
             _llm_helper_instance = LLMHelper(
                 llm_setting=llm_setting,
-                # http_proxy="http://your_proxy_url"
+                http_proxy=HTTP_PROXY
             )
         except AttributeError:
             raise ValueError(f"Unsupported model: {gpt_model}")
@@ -33,7 +34,7 @@ def chat(gpt_model, prompt_res):
     messages = [{"role": "user", "content": prompt_res}]
     try:
         completion = llm_helper.query_without_reason(messages, number_of_result=1)
-        for idx, choice in enumerate(completion.choices):
+        for idx, choice in enumerate[Choice](completion.choices):
             llm_res["answer"] = choice.message.content
             break
     except Exception as e:
@@ -50,9 +51,9 @@ def get_llm_res_by_thread_pool(case_name, gpt_model="DEEPSEEK3"):
     data_loader = BasicDataLoader()
 
 
-
     prompt_dir = data_loader.no_agent_problem_dir / case_name
     prompt_files = sorted(list(prompt_dir.glob("*.txt")))
+
 
     output_dir = data_loader.no_agent_output_dir / case_name
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -66,9 +67,9 @@ def get_llm_res_by_thread_pool(case_name, gpt_model="DEEPSEEK3"):
                 bug_id = prompt_file.stem
                 output_path = output_dir / f"{bug_id}.json"
 
-                # if output_path.exists():
-                #     skip += 1
-                #     continue
+                if output_path.exists():
+                    skip += 1
+                    continue
 
                 with open(prompt_file, 'r', encoding='utf-8') as f:
                     prompt_res = f.read()
@@ -93,11 +94,12 @@ def get_llm_res_by_thread_pool(case_name, gpt_model="DEEPSEEK3"):
                     continue
                 if llm_res["answer"] is None or llm_res["answer"].strip() == "":
                     print(f"[ERROR] {bug_id} LLM answer 为空")
-                print(f"{bug_id} LLM返回结果成功: {len(llm_res)}")
-                output_path = output_dir / f"{bug_id}.json"
+                else:
+                    print(f"{bug_id} LLM返回结果成功: {len(llm_res)}")
+                    output_path = output_dir / f"{bug_id}.json"
 
-                with open(output_path, 'w', encoding='utf-8') as out_f:
-                    json.dump(llm_res, out_f, ensure_ascii=False, indent=4)
+                    with open(output_path, 'w', encoding='utf-8') as out_f:
+                        json.dump(llm_res, out_f, ensure_ascii=False, indent=4)
 
                 completed_count += 1
                 print(f"任务完成 [{completed_count}/{will_run}]: {bug_id}")
@@ -105,11 +107,3 @@ def get_llm_res_by_thread_pool(case_name, gpt_model="DEEPSEEK3"):
             except Exception as e:
                 print(f"任务执行失败: {bug_id}, 错误: {str(e)}")
 
-
-if __name__ == "__main__":
-
-    # case_name = "evaluate_top_1_consistency_v2"
-    # case_name = "evaluate_top_1_usefulness_v2"
-    # case_name = "evaluate_top_1_readability"
-    case_name = "evaluate_top_1_clarification"
-    get_llm_res_by_thread_pool(case_name, "GPT52")

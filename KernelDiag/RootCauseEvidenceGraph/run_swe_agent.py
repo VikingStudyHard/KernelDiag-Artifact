@@ -5,59 +5,56 @@ import subprocess
 import select
 
 from litellm import register_model
-register_model({
-    "deepseek/deepseek-v3.2-exp": {
-        "cache_creation_input_token_cost": 0.0,
-        "cache_read_input_token_cost": 7e-08,
-        "input_cost_per_token": 2.7e-07,
-        "input_cost_per_token_cache_hit": 7e-08,
-        "litellm_provider": "deepseek",
+register_model(model_cost={
+    "dashscope/qwen3-max": {
+        "per_instance_cost_limit": 0.0,
+        "total_cost_limit":0.0,
+        "litellm_provider": "dashscope",
         "max_input_tokens": 65536,
         "max_output_tokens": 8192,
         "max_tokens": 8192,
         "mode": "chat",
-        "output_cost_per_token": 1.1e-06,
-        "supports_assistant_prefill": True,
-        "supports_function_calling": True,
-        "supports_prompt_caching": True,
-        "supports_tool_choice": True,
-        
     }
 })
 
+def run_agent(base_commit, config_file, problem_file, extra_files, graph_dir, output_log_file, execution_time_file, per_instance_call_limit, llm_name=""):
 
-def run_agent(base_commit, config_file, problem_file, extra_files, graph_dir, output_log_file, execution_time_file, per_instance_call_limit):
     start_time = time.time()
     download_dir = graph_dir / "download_dir"
 
 
     if not download_dir.exists():
         download_dir.mkdir(parents=True, exist_ok=True)
+    if llm_name == "":
+        model_name = "deepseek/deepseek-v3"
+    elif llm_name in {"qwen3", "qwen3-max"}:
+        model_name = "dashscope/qwen3-max"
+    else:
+        print(f"Error {llm_name} not supported")
+        exit(-1)
+        
+
 
     swe_cmd = [
             "sweagent", "run",
             "--config", str(config_file),
-            "--agent.model.name=deepseek/deepseek-v3",
-            "--agent.model.per_instance_cost_limit=2.00",
-            "--agent.model.total_cost_limit=10.0",
+            "--agent.model.name=" + str(model_name),
             "--agent.model.per_instance_call_limit=" + str(per_instance_call_limit),
             "--agent.model.temperature=0.0",
-            "--env.deployment.image=python3.11_kernel-repo",
+            "--env.deployment.image=python3.11-proxy_kernel-repo",
             "--env.repo.base_commit=" + base_commit,
             "--env.repo.repo_name=linux-mainline-latest-1",
-
+            "--agent.model.per_instance_cost_limit=0",
+            "--agent.model.total_cost_limit=0",
             "--problem_statement.path=" + str(problem_file),
             "--env.repo.extra_files=" + ",".join(extra_files),
             "--env.deployment.download_dir=" + str(download_dir),
-            "--env.deployment.startup_timeout=600"
         ]
 
 
     # run the command
     print(" ".join(swe_cmd))
 
-
-    # log_path = f"ecd1f6_steps_log.log"
 
     # 使用Popen实现实时输出，设置bufsize=1实现行缓冲
     process = subprocess.Popen(
@@ -106,7 +103,6 @@ def run_agent(base_commit, config_file, problem_file, extra_files, graph_dir, ou
         f.write(f"{execution_time_sec:.2f}")
 
     return return_code
-
 
 
 

@@ -2,8 +2,7 @@ import sys
 sys.path.extend([".", ".."])
 import shutil
 from CONSTANTS import *
-from preprocess.BasicDataLoader import BasicDataLoader
-from RootCauseEvidenceGraph.utils import parsing_test_case, process_syscall_line
+from process.BasicDataLoader import BasicDataLoader
 from Utils.Instance import load_bug_from_json
 
 def get_prompt(test_case):
@@ -45,10 +44,7 @@ Step 4: Summary the Evidence.
 """
     return problem_text
 
-
-
-if __name__ == "__main__":
-    case_name = f"syscall_no_agent"
+def run_syscall_no_agent(case_name):
     data_loader = BasicDataLoader()
     output_dir =  data_loader.no_agent_problem_dir / case_name 
     output_dir.mkdir(parents=True, exist_ok=True)
@@ -58,7 +54,6 @@ if __name__ == "__main__":
             kernel_bug = load_bug_from_json(bug_path)
             bug_id = kernel_bug.bug_id
             test_case = kernel_bug.syz_reproducer
-            small_test_case_list = process_syscall_line(test_case)
 
             problem_text = get_prompt(test_case)
             with open(output_dir / f"{bug_id}.txt", "w", encoding="utf-8") as f:
@@ -66,5 +61,4 @@ if __name__ == "__main__":
                 idx_count += 1
 
     print(f"Total {idx_count} problems generated for case: {case_name} at {output_dir}")
-
 

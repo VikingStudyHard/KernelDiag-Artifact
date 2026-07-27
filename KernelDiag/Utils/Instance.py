@@ -4,22 +4,6 @@ def extract_call_trace_parts(line):
     """
     从crash日志行中提取函数名和文件名
     """
-    #  do_syscall_64+0x2d/0x70 arch/x86/entry/common.c:46
-    #  entry_SYSCALL_64_after_hwframe+0x44/0xae
-    # RIP: 0010:kvmalloc_node+0xf5/0x100 mm/util.c:590
-    #  [<ffffffff83d2a4fb>] netlink_unicast_kernel net/netlink/af_netlink.c:1339 [inline]
-    #  btf_parse_type_sec kernel/bpf/btf.c:5067
-    #  xdp_umem_reg net/xdp/xdp_umem.c:219 [inline]
-
-
-    # pattern = r'(\S+)\+0x([0-9a-f]+)/0x([0-9a-f]+)'
-    # match = re.search(pattern, line)
-    # if match:
-    #     function = match.group(1)    # 函数名
-    #     offset = match.group(2)      # 偏移量（如 3de）
-    #     address = match.group(3)     # 地址（如 500）
-    #     return function, "0x{}/0x{}".format(offset, address)
-
 
     # 统一匹配模式，按优先级尝试
     patterns = [
@@ -90,12 +74,6 @@ def get_line_num_of_logs_before_crash_reports(crash_report, crash_log):
     """
     crash_report_lines = crash_report.splitlines()
     crash_log_lines = crash_log.splitlines()
-    # log_pattern = re.compile(
-    #     r'^\[(?P<timestamp>\s*\d+\.\d+)\]'  # 时间戳（如 "66.893445"）
-    #     r'\[(?P<thread>\s*T\d+)\]'  # 线程标识（如 "T144"）
-    #     r'\s(?P<message>.*)$'  # 日志内容（剩余部分）
-    # )
-    # 找到崩溃报告有内容的第一行
     first_crash_report_line = ""
     find_flag = False
 
@@ -150,7 +128,7 @@ class KernelBug:
         self.c_reproducer = c_reproducer
         self.crash_report = crash_report # 无细节的report
         self.crash_log = crash_log
-        self.raw_commits = raw_commits
+        self.raw_commits = raw_commits # 修复时的commit
         self.patch_modified_files = patch_modified_files
         self.patch_modified_functions = patch_modified_functions
         self.patch_diff = patch_diff
@@ -158,7 +136,7 @@ class KernelBug:
         self.compiler_description = compiler_description
         self.architecture = architecture
         self.subsystems = subsystems
-        self.parent_of_fix_commit = parent_of_fix_commit
+        self.parent_of_fix_commit = parent_of_fix_commit #修复前的commit，bug最后存在的时候
         self.modified_functions_from_diff = modified_functions_from_diff
         self.parent_job_id = parent_job_id
         self.all_call_trace = all_call_trace
@@ -192,7 +170,7 @@ class KernelBug:
             "patch_modified_files": self.patch_modified_files,
             "kernel_config": self.kernel_config,
             "syz_reproducer": self.syz_reproducer,
-            "c_reproducer": self.c_reproducer,
+            "c_reproducer": self.c_reproducer,        
 
         }
 
@@ -229,7 +207,5 @@ def get_modified_functions_from_diff(bug_id):
     modified_functions_from_diff = kernel_bug.modified_functions_from_diff
     # modified_functions = list(modified_functions_from_diff.keys())
     return modified_functions_from_diff
-
-
 
 

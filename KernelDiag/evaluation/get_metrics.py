@@ -1,7 +1,7 @@
 from typing import Any
 from CONSTANTS import *
 import json
-from preprocess.BasicDataLoader import BasicDataLoader
+from process.BasicDataLoader import BasicDataLoader
 from Utils.Instance import get_modified_functions_from_diff
 
 
@@ -139,7 +139,8 @@ def calculate_metrics(responses, groundtruth, caseid_list, top_n):
 def print_metrics(case_name, RCA_LEVEL, bug_id_range):
     data_loader = BasicDataLoader()
     parsed_result_dir = data_loader.get_parsed_result_dir_for_RCA_level(RCA_LEVEL)
-
+    if not parsed_result_dir.exists():
+        parsed_result_dir.mkdir(exist_ok=True)
     res_file = f"{case_name}.json"
     with open(parsed_result_dir / res_file, "r") as f:
         predicted_data = json.load(f)
@@ -153,26 +154,39 @@ def print_metrics(case_name, RCA_LEVEL, bug_id_range):
     for bug_id in bug_id_range:
         if bug_id in predicted_data.keys():
             # print(f"Bug ID {bug_id}:")
+
             predicted_res = predicted_data[bug_id]
             # if len(predicted_res) == 0:
             #     continue
-            predicted = [predicted_res["1"][0], predicted_res["2"][0], predicted_res["3"][0], predicted_res["4"][0], predicted_res["5"][0],
+            if type(predicted_res["1"]) == str:
+                predicted = [predicted_res["1"], predicted_res["2"], predicted_res["3"], predicted_res["4"], predicted_res["5"],
+                         predicted_res["6"], predicted_res["7"], predicted_res["8"], predicted_res["9"], predicted_res["10"]]
+            else:
+                predicted = [predicted_res["1"][0], predicted_res["2"][0], predicted_res["3"][0], predicted_res["4"][0], predicted_res["5"][0],
                                predicted_res["6"][0], predicted_res["7"][0], predicted_res["8"][0], predicted_res["9"][0], predicted_res["10"][0]]
             
             modified_functions_from_diff = get_modified_functions_from_diff(bug_id)
             if RCA_LEVEL == "FILE":
-
-                ground_truth_files = set[Any](list(modified_functions_from_diff.keys()))
+                if modified_functions_from_diff == "":
+                    with open(INFO_DIR / "ground_truth_files.json", 'r') as f:
+                        ground_truth_files_list = json.load(f)[bug_id]
+                    ground_truth_files = set(ground_truth_files_list)
+                else:
+                    ground_truth_files = set[Any](list(modified_functions_from_diff.keys()))
                 all_prediction.append(predicted)
                 all_true.append(ground_truth_files)
                 # responses[bug_id] = predicted_files
                 # print(f" Predicted Files: {predicted}\n True Files: {ground_truth_files}\n -------\n")
             else:
-                
-                
-                ground_truth_methods = set()
-                for method_list in modified_functions_from_diff.values():
-                    ground_truth_methods.update(method_list)
+                if modified_functions_from_diff == "":
+                    with open(INFO_DIR / "ground_truth_methods.json", 'r') as f:
+                        ground_truth_methods_list = json.load(f)[bug_id]
+                    ground_truth_methods = set(ground_truth_methods_list)
+                    
+                else:
+                    ground_truth_methods = set()
+                    for method_list in modified_functions_from_diff.values():
+                        ground_truth_methods.update(method_list)
                 all_prediction.append(predicted)
                 all_true.append(ground_truth_methods)
                 # responses[bug_id] = predicted_files
@@ -223,7 +237,7 @@ def record_rankings(case_name, RCA_LEVEL, bug_id_range):
             modified_functions_from_diff = get_modified_functions_from_diff(bug_id)
 
             if RCA_LEVEL == "FILE":
-                ground_truths = set(list(modified_functions_from_diff.keys()))
+                ground_truths = set[Any](list(modified_functions_from_diff.keys()))
             else:
                 ground_truths = set()
                 for method_list in modified_functions_from_diff.values():

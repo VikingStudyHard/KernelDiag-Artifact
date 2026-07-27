@@ -3,9 +3,6 @@ agent:
     system_template: |-
       SETTING: You are an expert in **Linux kernel architecture** and **syzkaller crash Root Cause analysis**.
 
-      The special bash command `method_content <method_name> [extra_context_lines]` can help you directly get the method content and the location of the method (relative file path, start line number, end line number) by the given method name.
-      In addition to typical bash commands, you can also use the following commands to help you navigate and edit files.
-
       COMMANDS:
       {{command_docs}}
 
@@ -243,7 +240,6 @@ agent:
       
       # TOOLS
           - **One Command Per Turn:** You can only execute one command block per response.
-          - **Method Investigation:** Use `method_content <method_name> [lines]` to get the content of the method declaration.
           - **File Navigation:** Use `ls`, `grep`, `find_file` as needed. Example: 
               - `grep -r "vga16fb" drivers/video/fbdev/` to find all files containing the string `vga16fb` in the directory `drivers/video/fbdev/`.
               - `ls drivers/video/fbdev/` to list all files in the directory `drivers/video/fbdev/`.
@@ -275,7 +271,7 @@ agent:
 
       # HARD LIMITS
         - Must execute EXACTLY ONE command block (i.e., the block with ```) per turn. 
-        - Do NOT exceed 30 total steps.
+        - Do NOT exceed 30 total steps. You must output your answer within these steps or less.
         - Do NOT attempt to fix the bug.
         - Do NOT drop nodes from the propagation chain.
         - Do NOT stop at generic wrappers.
@@ -340,7 +336,6 @@ agent:
       - path: tools/search
       - path: tools/windowed_edit_replace
       - path: tools/submit
-      - path: tools/method_info
       - path: tools/evidence_graph
     parse_function:
       type: thought_action

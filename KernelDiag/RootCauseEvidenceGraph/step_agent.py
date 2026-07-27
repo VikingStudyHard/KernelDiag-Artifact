@@ -2,7 +2,7 @@ import sys
 sys.path.extend([".", ".."])
 import concurrent.futures
 from CONSTANTS import *
-from preprocess.BasicDataLoader import BasicDataLoader
+from process.BasicDataLoader import BasicDataLoader
 from RootCauseEvidenceGraph.run_swe_agent import run_agent
 from Utils.Instance import load_bug_from_json
 from RootCauseEvidenceGraph.utils import parsing_test_case
@@ -14,75 +14,88 @@ with open(COMMIT_ID_FILE, 'r') as f:
     commit_data = json.load(f)
 
 
-def run_report_agent(data_loader, bug_id, base_commit, report_case_name, per_instance_call_limit=30, problem_file_name="problem_report.txt"):
+def run_report_agent(data_loader, bug_id, base_commit, report_case_name, per_instance_call_limit=30, extra_files_flag=[1,1],  problem_file_name="problem_report.txt", llm_name=""):
     config_file = SWE_CONFIG_YAML / f"{report_case_name}.yaml"
     problem_dir = data_loader.get_problem_for_multi_agent(bug_id)    
     problem_file = problem_dir / problem_file_name
-    extra_files = [
-        str(METHOD_INFO_DIR / f"{bug_id}" / "all_methods.json"),
-        str(problem_dir / ".config"),
-    ]
-    graph_dir = data_loader.get_graph_for_multi_agent(bug_id) / report_case_name / "report"
+    extra_files = []
+    if extra_files_flag[0] == 1:
+        extra_files.append(str(METHOD_INFO_DIR / f"{bug_id}" / "all_methods.json"))
+    if extra_files_flag[1] == 1:
+        extra_files.append(str(problem_dir / ".config"))
+    else:
+        problem_file = problem_dir / "problem_report_no_config.txt"
+        
+    graph_dir = data_loader.get_graph_for_multi_agent(bug_id) / f"{report_case_name}{llm_name}" / "report"
     if not graph_dir.exists():
         graph_dir.mkdir(parents=True, exist_ok=True)
     
-    thought_action_log_dir = data_loader.get_thought_action_log_for_multi_agent(bug_id) / report_case_name
+    thought_action_log_dir = data_loader.get_thought_action_log_for_multi_agent(bug_id) / f"{report_case_name}{llm_name}"
     if not thought_action_log_dir.exists():
         thought_action_log_dir.mkdir(parents=True, exist_ok=True)
     output_log_file = thought_action_log_dir / "output_report.log"
     execution_time_file = thought_action_log_dir / "execution_time.log"
 
-    run_agent(base_commit, config_file, problem_file, extra_files, graph_dir, output_log_file, execution_time_file, per_instance_call_limit)
+    run_agent(base_commit, config_file, problem_file, extra_files, graph_dir, output_log_file, execution_time_file, per_instance_call_limit, llm_name)
 
 
 
-def run_log_agent(data_loader, bug_id, base_commit, log_case_name, per_instance_call_limit=30, log_with_loc=True, problem_file_name="problem_log.txt"):
+def run_log_agent(data_loader, bug_id, base_commit, log_case_name, per_instance_call_limit=30, log_with_loc=True, extra_files_flag=[1,1], problem_file_name="problem_log.txt", llm_name=""):
     config_file = SWE_CONFIG_YAML / f"{log_case_name}.yaml"
     problem_dir = data_loader.get_problem_for_multi_agent(bug_id)
     problem_file = problem_dir / problem_file_name
-    extra_files = [
-        str(METHOD_INFO_DIR / f"{bug_id}" / "all_methods.json"),
-        str(problem_dir / ".config"),
-    ]
+    extra_files = []
+    if extra_files_flag[0] == 1:
+        extra_files.append(str(METHOD_INFO_DIR / f"{bug_id}" / "all_methods.json"))
+    if extra_files_flag[1] == 1:
+        extra_files.append(str(problem_dir / ".config"))
+    else:
+        problem_file = problem_dir / "problem_log_no_config.txt"
+        
     if log_with_loc:
         extra_files.append(str(problem_dir / "log.csv"))
     else:
         problem_dir_no_logging_loc = problem_dir / "log_wo_location"
         extra_files.append(str(problem_dir_no_logging_loc / "log.csv"))
 
-    graph_dir = data_loader.get_graph_for_multi_agent(bug_id) / log_case_name / "log"
+    graph_dir = data_loader.get_graph_for_multi_agent(bug_id) / f"{log_case_name}{llm_name}" / "log"
     if not graph_dir.exists():
         graph_dir.mkdir(parents=True, exist_ok=True)
 
-    thought_action_log_dir = data_loader.get_thought_action_log_for_multi_agent(bug_id) / log_case_name
+    thought_action_log_dir = data_loader.get_thought_action_log_for_multi_agent(bug_id) / f"{log_case_name}{llm_name}"
     if not thought_action_log_dir.exists():
         thought_action_log_dir.mkdir(parents=True, exist_ok=True)
     output_log_file = thought_action_log_dir / "output_log.log"
     execution_time_file = thought_action_log_dir / "execution_time.log"
 
-    run_agent(base_commit, config_file, problem_file, extra_files, graph_dir, output_log_file, execution_time_file, per_instance_call_limit)
+    run_agent(base_commit, config_file, problem_file, extra_files, graph_dir, output_log_file, execution_time_file, per_instance_call_limit, llm_name)
 
 
-def run_syscall_agent(data_loader, bug_id, base_commit, syscall_num, syscall_case_name, per_instance_call_limit=30):
+def run_syscall_agent(data_loader, bug_id, base_commit, syscall_num, syscall_case_name, per_instance_call_limit=30, extra_files_flag=[1,1], llm_name=""):
     config_file = SWE_CONFIG_YAML / f"{syscall_case_name}.yaml"
     problem_dir = data_loader.get_problem_for_multi_agent(bug_id)
-    thought_action_log_dir = data_loader.get_thought_action_log_for_multi_agent(bug_id) / syscall_case_name
+    thought_action_log_dir = data_loader.get_thought_action_log_for_multi_agent(bug_id) / f"{syscall_case_name}{llm_name}" 
     if not thought_action_log_dir.exists():
         thought_action_log_dir.mkdir(parents=True, exist_ok=True)
 
-    extra_files = [
-        str(METHOD_INFO_DIR / f"{bug_id}" / "all_methods.json"),
-        str(problem_dir / ".config"),
-    ]
-
-    problem_file = problem_dir / f"problem_syscall_{syscall_num}.txt"
-    graph_dir = data_loader.get_graph_for_multi_agent(bug_id) / syscall_case_name / f"syscall_{syscall_num}"
+    extra_files = []
+    if extra_files_flag[0] == 1:
+        extra_files.append(str(METHOD_INFO_DIR / f"{bug_id}" / "all_methods.json"))
+    if extra_files_flag[1] == 1:
+        extra_files.append(str(problem_dir / ".config"))
+    
+    if extra_files_flag[1] == 1:
+        problem_file = problem_dir / f"problem_syscall_{syscall_num}.txt"
+    else:
+        problem_file = problem_dir / f"problem_syscall_{syscall_num}_no_config.txt"
+        
+    graph_dir = data_loader.get_graph_for_multi_agent(bug_id) / f"{syscall_case_name}{llm_name}" / f"syscall_{syscall_num}"
     if not graph_dir.exists():
         graph_dir.mkdir(parents=True, exist_ok=True)
     output_log_file = thought_action_log_dir / f"output_syscall_{syscall_num}.log"
     execution_time_file = thought_action_log_dir / f"execution_time_syscall_{syscall_num}.log"
 
-    run_agent(base_commit, config_file, problem_file, extra_files, graph_dir, output_log_file, execution_time_file, per_instance_call_limit)
+    run_agent(base_commit, config_file, problem_file, extra_files, graph_dir, output_log_file, execution_time_file, per_instance_call_limit, llm_name)
 
 
 
@@ -129,11 +142,11 @@ def get_explanation(graphs_dir, input_type):
 
 
 
-def prepare_problem_for_file_level(data_loader, bug_id, syscall_case_name, log_case_name, report_case_name):
+def prepare_problem_for_file_level(data_loader, bug_id, syscall_case_name, log_case_name, report_case_name, llm_name="", has_config=True):
     graphs_dir = data_loader.get_graph_for_multi_agent(bug_id)
-    report_explanation_res, report_graph_res = get_graph_and_explanation(graphs_dir / report_case_name, "report")
+    report_explanation_res, report_graph_res = get_graph_and_explanation(graphs_dir / f"{report_case_name}{llm_name}", "report")
     revised_report_graph_res = revise_graph_res(report_graph_res, bug_id, "report")
-    log_explanation_res, log_graph_res = get_graph_and_explanation(graphs_dir / log_case_name, "log")
+    log_explanation_res, log_graph_res = get_graph_and_explanation(graphs_dir / f"{log_case_name}{llm_name}", "log")
     revised_log_graph_res = revise_graph_res(log_graph_res, bug_id, "log")
 
     combination_problem = "\n# Test Case Evidence Graph\n"
@@ -142,23 +155,35 @@ def prepare_problem_for_file_level(data_loader, bug_id, syscall_case_name, log_c
     test_case = kernel_bug.syz_reproducer
     syscall_list = parsing_test_case(test_case)
     syscall_range = range(len(syscall_list))
+    if bug_id == "39ab3e5efebf884fd72eef1df306285bffcdaa56":
+        syscall_range = [0,1,2,4,5,9,10,17,18,19,20,21]
+    elif bug_id == "a1a049fcf154a2c466232111c09a030ac656a833":
+        syscall_range = [0,1,3,4,5,6, 13,14,15,16, 17,18,19,20,21]
 
     for i in syscall_range:
         syscall = syscall_list[i]
         syscall_num = f"syscall_{i}"
-        syscall_explanation_res, syscall_graph_res = get_graph_and_explanation(graphs_dir / syscall_case_name, syscall_num)
+        syscall_explanation_res, syscall_graph_res = get_graph_and_explanation(graphs_dir / f"{syscall_case_name}{llm_name}", syscall_num)
         revised_syscall_graph_res = revise_graph_res(syscall_graph_res, bug_id, "testcase")
-        combination_problem += f"## SYSCALL_LIST[{i}]: '{syscall}'\n\n### Graph:\n\n```\n{revised_syscall_graph_res}\n```\n\n### Explanation: \n\n```\n{syscall_explanation_res}\n```\n\n\n\n"
-    combination_problem += f"# Log Evidence Graph:\n\n## Graph:\n\n```\n{revised_log_graph_res}\n```\n\n## Explanation:\n\n```\n{log_explanation_res}\n```\n\n\n\n" 
-    combination_problem += f"# Crash Report Evidence Graph:\n\n## Graph:\n\n```\n{revised_report_graph_res}\n```\n\n## Explanation:\n\n```\n{report_explanation_res}\n```\n\n\n\n"
-    combination_problem += f"# KERNEL_CONFIG_FILE:\n/root/.config\n\n\n\n"
+        combination_problem += f"## SYSCALL_LIST[{i}]: '{syscall}'\n\n### Graph:\n\n```\n{revised_syscall_graph_res}\n```\n\n"
+        if syscall_explanation_res:
+            combination_problem += f"### Explanation: \n\n```\n{syscall_explanation_res}\n```\n\n\n\n"
+    combination_problem += f"# Log Evidence Graph:\n\n## Graph:\n\n```\n{revised_log_graph_res}\n```\n\n"
+    if log_explanation_res:
+        combination_problem += f"## Explanation:\n\n```\n{log_explanation_res}\n```\n\n\n\n" 
+    combination_problem += f"# Crash Report Evidence Graph:\n\n## Graph:\n\n```\n{revised_report_graph_res}\n```\n\n"
+    if report_explanation_res:
+        combination_problem += f"## Explanation:\n\n```\n{report_explanation_res}\n```\n\n\n\n"
+    
+    if has_config:
+        combination_problem += f"# KERNEL_CONFIG_FILE:\n/root/.config\n\n\n\n"
 
     problem_dir = data_loader.get_problem_for_multi_agent(bug_id)
     
     save_dir = problem_dir / "problem_combination"
     if not save_dir.exists():
         save_dir.mkdir(parents=True, exist_ok=True)
-    save_to_file = save_dir / f"{syscall_case_name}_{log_case_name}_{report_case_name}.txt"
+    save_to_file = save_dir / f"{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}.txt"
     with open(save_to_file, "w") as f:
         f.write(combination_problem)
     print(f"Combination Problem saved to {save_to_file}")
@@ -166,10 +191,10 @@ def prepare_problem_for_file_level(data_loader, bug_id, syscall_case_name, log_c
 
 
 
-def prepare_problem_for_file_level_only_explanation(data_loader, bug_id, syscall_case_name, log_case_name, report_case_name):
+def prepare_problem_for_file_level_only_explanation(data_loader, bug_id, syscall_case_name, log_case_name, report_case_name, llm_name):
     graphs_dir = data_loader.get_graph_for_multi_agent(bug_id)
-    report_explanation_res = get_explanation(graphs_dir / report_case_name, "report")
-    log_explanation_res = get_explanation(graphs_dir / log_case_name, "log")
+    report_explanation_res = get_explanation(graphs_dir / f"{report_case_name}{llm_name}", "report")
+    log_explanation_res = get_explanation(graphs_dir / f"{log_case_name}{llm_name}", "log")
 
 
     combination_problem = "\n# Test Case Evidence\n"
@@ -180,6 +205,8 @@ def prepare_problem_for_file_level_only_explanation(data_loader, bug_id, syscall
     syscall_range = range(len(syscall_list))
     if bug_id == "39ab3e5efebf884fd72eef1df306285bffcdaa56":
         syscall_range = [0,1,2,4,5,9,10,17,18,19,20,21]
+    elif bug_id == "a1a049fcf154a2c466232111c09a030ac656a833":
+        syscall_range = [0,1,3,4,5,6, 13,14,15,16, 17,18,19,20,21]
 
     for i in syscall_range:
         syscall = syscall_list[i]
@@ -195,19 +222,19 @@ def prepare_problem_for_file_level_only_explanation(data_loader, bug_id, syscall
     save_dir = problem_dir / "problem_combination"
     if not save_dir.exists():
         save_dir.mkdir(parents=True, exist_ok=True)
-    save_to_file = save_dir / f"{syscall_case_name}_{log_case_name}_{report_case_name}.txt"
+    save_to_file = save_dir / f"{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}.txt"
     with open(save_to_file, "w") as f:
         f.write(combination_problem)
     print(f"Combination Problem saved to {save_to_file}")
 
 
-def prepare_problem_for_method_level(data_loader, bug_id, syscall_case_name, log_case_name, report_case_name, file_diagnosis_case_name):
+def prepare_problem_for_method_level(data_loader, bug_id, syscall_case_name, log_case_name, report_case_name, file_diagnosis_case_name, llm_name):
     problem_dir = data_loader.get_problem_for_multi_agent(bug_id)
     problem_combination_dir = problem_dir / "problem_combination"
-    problem_combination_file = problem_combination_dir / f"{syscall_case_name}_{log_case_name}_{report_case_name}.txt"
+    problem_combination_file = problem_combination_dir / f"{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}.txt"
     with open(problem_combination_file, "r") as f:
         combination_problem = f.read()
-    graph_dir = data_loader.get_graph_for_multi_agent(bug_id) / file_diagnosis_case_name / f"{syscall_case_name}_{log_case_name}_{report_case_name}"
+    graph_dir = data_loader.get_graph_for_multi_agent(bug_id) / file_diagnosis_case_name / f"{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}"
     explanation_file = graph_dir / "download_dir" / "explanation.txt"
     buggy_files = parsing_by_BUGGY_FILE(explanation_file)
     res_buggy_files = []
@@ -222,10 +249,6 @@ def prepare_problem_for_method_level(data_loader, bug_id, syscall_case_name, log
     for v in res_buggy_files:
         buggy_files_structure += f"- Method/Struct in {v}: \n  {res_dict[v]}\n\n"
     
-    
-        
-
-
 
     res = f"====================== EVIDENCE_SUBGRAPHS ======================\n{combination_problem}\n\n\n\n"
     res += f"====================== FILE_LEVEL_DIAGNOSIS ======================\n{explanation_res}\n\n\n\n"
@@ -233,11 +256,10 @@ def prepare_problem_for_method_level(data_loader, bug_id, syscall_case_name, log
 
 
 
-
     save_dir = problem_dir / "problem_combination_for_method_level"
     if not save_dir.exists():
         save_dir.mkdir(parents=True, exist_ok=True)
-    save_to_file = save_dir / f"{file_diagnosis_case_name}_{syscall_case_name}_{log_case_name}_{report_case_name}.txt"
+    save_to_file = save_dir / f"{file_diagnosis_case_name}_{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}.txt"
     with open(save_to_file, "w") as f:
         f.write(res)
     print(f"Combination Problem for Method Level saved to {save_to_file}")
@@ -245,47 +267,50 @@ def prepare_problem_for_method_level(data_loader, bug_id, syscall_case_name, log
 
 
 
-def run_localization_agent_for_file_level(data_loader, bug_id, base_commit, file_localization_case_name, syscall_case_name, log_case_name, report_case_name, per_instance_call_limit=30):
-    config_file = SWE_CONFIG_YAML / f"{file_localization_case_name}.yaml"
+def run_diagnosis_agent_for_file_level(data_loader, bug_id, base_commit, diagnosis_case_name, syscall_case_name, log_case_name, report_case_name, per_instance_call_limit=30, extra_files_flag=[1,1], llm_name=""):
+    config_file = SWE_CONFIG_YAML / f"{diagnosis_case_name}.yaml"
     problem_dir = data_loader.get_problem_for_multi_agent(bug_id)
-    thought_action_log_dir = data_loader.get_thought_action_log_for_multi_agent(bug_id) / file_localization_case_name 
+    thought_action_log_dir = data_loader.get_thought_action_log_for_multi_agent(bug_id) / diagnosis_case_name 
     if not thought_action_log_dir.exists():
         thought_action_log_dir.mkdir(parents=True, exist_ok=True)
 
-    extra_files = [
-        str(METHOD_INFO_DIR / f"{bug_id}" / "all_methods.json"),
-        str(problem_dir / ".config"),
-    ]
+    extra_files = []
+    if extra_files_flag[0] == 1:
+        extra_files.append(str(METHOD_INFO_DIR / f"{bug_id}" / "all_methods.json"))
+    if extra_files_flag[1] == 1:
+        extra_files.append(str(problem_dir / ".config"))
 
-    problem_file = problem_dir / f"problem_combination" / f"{syscall_case_name}_{log_case_name}_{report_case_name}.txt"
-    graph_dir = data_loader.get_graph_for_multi_agent(bug_id) / file_localization_case_name / f"{syscall_case_name}_{log_case_name}_{report_case_name}"
+
+    problem_file = problem_dir / f"problem_combination" / f"{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}.txt"
+    graph_dir = data_loader.get_graph_for_multi_agent(bug_id) / diagnosis_case_name / f"{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}"
     if not graph_dir.exists():
         graph_dir.mkdir(parents=True, exist_ok=True)
-    output_log_file = thought_action_log_dir / f"output_{syscall_case_name}_{log_case_name}_{report_case_name}.log"
-    execution_time_file = thought_action_log_dir / f"execution_time_{syscall_case_name}_{log_case_name}_{report_case_name}.log"
+    output_log_file = thought_action_log_dir / f"output_{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}.log"
+    execution_time_file = thought_action_log_dir / f"execution_time_{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}.log"
 
-    run_agent(base_commit, config_file, problem_file, extra_files, graph_dir, output_log_file, execution_time_file, per_instance_call_limit)
+    run_agent(base_commit, config_file, problem_file, extra_files, graph_dir, output_log_file, execution_time_file, per_instance_call_limit, llm_name)
 
-def run_localization_agent_for_method_level(data_loader, bug_id, base_commit, method_localization_case_name, file_localization_case_name, syscall_case_name, log_case_name, report_case_name, per_instance_call_limit=30):
-    config_file = SWE_CONFIG_YAML / f"{method_localization_case_name}.yaml" 
+def run_diagnosis_agent_for_method_level(data_loader, bug_id, base_commit, method_diagnosis_case_name, file_diagnosis_case_name, syscall_case_name, log_case_name, report_case_name, per_instance_call_limit=30, extra_files_flag=[1,1], llm_name=""):
+    config_file = SWE_CONFIG_YAML / f"{method_diagnosis_case_name}.yaml"
     problem_dir = data_loader.get_problem_for_multi_agent(bug_id)
-    thought_action_log_dir = data_loader.get_thought_action_log_for_multi_agent(bug_id) / method_localization_case_name / file_localization_case_name
+    thought_action_log_dir = data_loader.get_thought_action_log_for_multi_agent(bug_id) / method_diagnosis_case_name / file_diagnosis_case_name
     if not thought_action_log_dir.exists():
         thought_action_log_dir.mkdir(parents=True, exist_ok=True)
 
-    extra_files = [
-        str(METHOD_INFO_DIR / f"{bug_id}" / "all_methods.json"),
-        str(problem_dir / ".config"),
-    ]
+    extra_files = []
+    if extra_files_flag[0] == 1:
+        extra_files.append(str(METHOD_INFO_DIR / f"{bug_id}" / "all_methods.json"))
+    if extra_files_flag[1] == 1:
+        extra_files.append(str(problem_dir / ".config"))
 
-    problem_file = problem_dir / f"problem_combination_for_method_level" / f"{file_localization_case_name}_{syscall_case_name}_{log_case_name}_{report_case_name}.txt"
-    graph_dir = data_loader.get_graph_for_multi_agent(bug_id) / method_localization_case_name / file_localization_case_name / f"{syscall_case_name}_{log_case_name}_{report_case_name}"
+    problem_file = problem_dir / f"problem_combination_for_method_level" / f"{file_diagnosis_case_name}_{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}.txt"
+    graph_dir = data_loader.get_graph_for_multi_agent(bug_id) / method_diagnosis_case_name / file_diagnosis_case_name / f"{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}"
     if not graph_dir.exists():
         graph_dir.mkdir(parents=True, exist_ok=True)
-    output_log_file = thought_action_log_dir / f"output_{syscall_case_name}_{log_case_name}_{report_case_name}.log"
-    execution_time_file = thought_action_log_dir / f"execution_time_{syscall_case_name}_{log_case_name}_{report_case_name}.log"
+    output_log_file = thought_action_log_dir / f"output_{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}.log"
+    execution_time_file = thought_action_log_dir / f"execution_time_{syscall_case_name}{llm_name}_{log_case_name}{llm_name}_{report_case_name}{llm_name}.log"
 
-    run_agent(base_commit, config_file, problem_file, extra_files, graph_dir, output_log_file, execution_time_file, per_instance_call_limit)
+    run_agent(base_commit, config_file, problem_file, extra_files, graph_dir, output_log_file, execution_time_file, per_instance_call_limit, llm_name)
 
 
 

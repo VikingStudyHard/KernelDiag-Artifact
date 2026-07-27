@@ -2,8 +2,7 @@ import sys
 sys.path.extend([".", ".."])
 import shutil
 from CONSTANTS import *
-from preprocess.BasicDataLoader import BasicDataLoader
-from RootCauseEvidenceGraph.utils import parsing_test_case, process_syscall_line
+from process.BasicDataLoader import BasicDataLoader
 from Utils.Instance import load_bug_from_json
 
 def get_prompt(logs):
@@ -55,9 +54,7 @@ def get_prompt(logs):
 """
     return problem_text
 
-
-
-if __name__ == "__main__":
+def run_report_no_agent():
     case_name = f"report_no_agent"
 
     data_loader = BasicDataLoader()
@@ -75,5 +72,4 @@ if __name__ == "__main__":
                 idx_count += 1
 
     print(f"Total {idx_count} problems generated for case: {case_name} at {output_dir}")
-
-
+    return case_name

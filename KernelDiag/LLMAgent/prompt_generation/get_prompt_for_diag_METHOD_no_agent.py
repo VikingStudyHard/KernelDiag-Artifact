@@ -2,9 +2,8 @@ import sys
 sys.path.extend([".", ".."])
 import shutil
 from CONSTANTS import *
-from preprocess.BasicDataLoader import BasicDataLoader
-from RootCauseEvidenceGraph.utils import parsing_test_case, process_syscall_line
-from Utils.Instance import load_bug_from_json
+from process.BasicDataLoader import BasicDataLoader
+
 
 def get_prompt(input_data):
     problem_text = f"""
@@ -90,10 +89,8 @@ def estimate_tokens_word_based(text):
         'method': 'word_based'
     }
 
-
-
-if __name__ == "__main__":
-    case_name = f"diag-METHOD_no_agent"
+def run_diag_method_no_agent():
+    
 
     data_loader = BasicDataLoader()
     output_dir =  data_loader.no_agent_problem_dir / case_name 
@@ -142,4 +139,3 @@ if __name__ == "__main__":
                 idx_count += 1
 
     print(f"Total {idx_count} problems generated for case: {case_name} at {output_dir}")
-

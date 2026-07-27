@@ -3,7 +3,7 @@ sys.path.extend([".", ".."])
 from CONSTANTS import *
 from tree_sitter import Language, Parser, Node, Query
 import tree_sitter_c  # 这个导入会自动注册 C 语言
-from preprocess.BasicDataLoader import BasicDataLoader
+from process.BasicDataLoader import BasicDataLoader
 
 def find_function_declarator(node):
     if node.type == 'function_declarator':
@@ -125,6 +125,12 @@ def extract_single_file(item):
     # source_code_lines = source_code.splitlines()
     # 提取所有方法
     methods = extractor.extract_all_methods(root_node)
+    # for method in methods:
+    #     print(method)
+    #     print(methods[method][-1])
+    #     for line in source_code_lines[methods[method][0] - 1:methods[method][1]]:
+    #         print(line.decode('utf-8'))
+    #     print("=" * 50)
     return methods
 
 
@@ -147,7 +153,11 @@ def extract_methods_in_whole_kernel(bug_id):
     
     data_loader.save_all_methods(bug_id, all_methods)
 
+
 if __name__ == "__main__":
+
+    # use tree-sitter
+    
     for bug_id in tqdm(bug_id_range, desc="Processing bugs", unit="bug"):
         extract_methods_in_whole_kernel(bug_id)
-        
+    
