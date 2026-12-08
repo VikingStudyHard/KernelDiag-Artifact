@@ -16,6 +16,12 @@ class BasicDataLoader():
         self.complete_structured_log_dir = REPRODUCER_ROOT / "complete_structured_log"
         self.complete_structured_log_dir.mkdir(parents=True, exist_ok=True)
 
+        self.log_process_dir = REPRODUCER_ROOT / "logs_processing"
+        self.log_process_dir.mkdir(parents=True, exist_ok=True)
+        self.logging_methods_dir = self.log_process_dir / "logging_methods"
+        self.logging_methods_dir.mkdir(parents=True, exist_ok=True)
+        self.logging_structured_dir = self.log_process_dir / "structured_logs"
+        self.logging_structured_dir.mkdir(parents=True, exist_ok=True)
 
         self.multi_agent_dir = REPRODUCER_ROOT / "multi_agent"
         self.multi_agent_dir.mkdir(parents=True, exist_ok=True)
@@ -74,6 +80,18 @@ class BasicDataLoader():
         kernel_dir = kernel_dirs[bug_id]
         return Path(kernel_dir)
 
+    # ------------------------------------------------
+    # logging_methods
+    # ------------------------------------------------
+
+    def get_logging_methods_file(self, bug_id):
+        """获取logging_methods.csv文件路径"""
+        return self.logging_methods_dir / f"{bug_id}.csv"
+    
+
+    def get_logging_structured_file(self, bug_id):
+        """获取logging_structured.csv文件路径"""
+        return self.logging_structured_dir / f"{bug_id}.csv"
     
     # ------------------------------------------------
     # MULTI-AGENT

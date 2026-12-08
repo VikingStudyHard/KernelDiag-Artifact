@@ -233,7 +233,7 @@ Important files and artifacts include:
 | `multi_agent/<bug_id>/graphs/**/graph.txt` | Structured Root-Cause Evidence Graph. |
 | `multi_agent/<bug_id>/graphs/**/explanation.txt` | Natural-language rationale for the generated evidence. |
 
-The directories `bug_id_range`, `complete_structured_log` and `kernel_bugs` are given, while the other directories are generated during the experiment pipeline.
+The directories `bug_id_range` and `kernel_bugs` are given, while the other directories are generated during the experiment pipeline.
 
 
 #### Experiment Configuration of KernelDiag
@@ -302,6 +302,20 @@ The extracted metadata is stored under:
 ```text
 data/kgym/method_info/<bug_id>/all_methods.json
 ```
+
+#### Log-to-Code Mapping
+Log-to-Code mapping is performed by the script `process/log_mapping/run.py`. 
+
+```bash
+python process/log_mapping/run.py
+```
+
+The output is stored under:
+
+```text
+data/kgym/complete_structured_log/<bug_id>.csv
+```
+
 #### Preparation for LLM single-pass manner
 
 LLM single-pass manner is required to run the ablation experiment `direct-query` and LLM-assisted diagnosis evaluation.
@@ -474,3 +488,28 @@ differences = diff_experiments(
 )
 print(differences)
 ```
+
+## Hint-Aware Ablation Results
+
+
+To investigate how hint availability affects the contributions of KernelDiag's components, we further analyze the ablation results separately for M-Hint and M-NoHint cases. 
+Due to space limitations, the paper reports the key findings of the hint-aware ablation analysis, while the complete per-metric results are provided here.
+
+![Hint-Aware Ablation Study of KernelDiag](./assets/ablation_study.png)
+
+The table above presents the ablation results on the full dataset (`M-All`) and the two hint-availability subsets: `M-Hint` and `M-NoHint`. 
+Note that these subsets are defined post hoc based on ground-truth annotations indicating whether explicit location hints to the faulty method are available in the diagnostic artifacts. 
+They are used exclusively for evaluation and are not provided to KernelDiag during diagnosis.
+For each subset, we report the performance of the complete KernelDiag pipeline and all ablated variants across six localization metrics: Top@1, Top@3, Top@5, Top@10, MRR, and MFR. 
+Overall, these results indeed demonstrate that KernelDiag's component contributions depend on hint availability.
+
+**(I) Artifact-specific agents**. The contributions of individual agents vary considerably with hint availability.
+**Syscall and Log Agents**: Removing either agent causes substantially greater relative performance degradation on M-NoHint than on M-Hint. For example, removing the Syscall Agent reduces Top@10 by 32.50% on M-NoHint, compared with 5.13% on M-Hint. Similarly, removing the Log Agent reduces Top@10 by 32.50% on M-NoHint, compared with only 0.64% on M-Hint. These findings suggest that syscall and log evidence are particularly valuable when explicit root-cause hints are unavailable.
+**Report Agent**: In contrast, it contributes more substantially to M-Hint cases. Removing it reduces Top@10 from 95.12% to 20.12% on M-Hint, compared with 34.78% to 23.48% on M-NoHint. This suggests that report analysis is particularly effective at exploiting explicit diagnostic clues. Interestingly, removing the Report Agent slightly improves M-NoHint Top@1 (5.22% to 6.09%), potentially because reported crash locations do not always coincide with the underlying faulty methods. Nevertheless, its removal degrades Top@3–Top@10, MRR, and MFR, indicating an overall positive contribution.
+
+**(II) Reasoning framework**. Replacing iterative agent execution with DirectQuery or merging artifact-specialized agents into a SingleAgent leads to greater relative performance degradation on M-NoHint. This highlights the importance of iterative exploration and artifact-specialized reasoning when root causes must be inferred from complementary diagnostic evidence rather than explicit hints.
+
+**(III) Supporting mechanisms**. Removing Log-to-Code Mapping, Semantic Function Introspection, or Environment-Aware Semantic Pruning also causes greater relative degradation on M-NoHint, suggesting their importance in extracting and reasoning over implicit fault-related evidence. 
+In comparison, removing the Evidence Graph affects both subsets, indicating its broader role in structuring and integrating diagnostic evidence.
+
+These results provide a detailed quantitative comparison of individual component contributions under different hint conditions and support the analysis presented in Section V-C (RQ3: Component Contribution) of our paper.
